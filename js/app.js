@@ -3,15 +3,15 @@ import * as dados from './dados.js';
 import { nativo } from './nativo.js';
 import { ic } from './ui.js';
 import * as hojeT from './telas/hoje.js'; import * as fin from './telas/financas.js'; import * as tre from './telas/treino.js';
-import * as kc from './telas/kcal.js'; import * as aj from './telas/ajustes.js'; import * as form from './telas/lancar.js';
+import * as cor from './telas/corpo.js'; import * as aj from './telas/ajustes.js'; import * as form from './telas/lancar.js';
 
-const $ = s => document.querySelector(s), telas = { hoje: hojeT, financas: fin, treino: tre, kcal: kc, ajustes: aj };
+const $ = s => document.querySelector(s), telas = { hoje: hojeT, financas: fin, treino: tre, corpo: cor, ajustes: aj };
 let estado = null, falhou = false, vez = 0;
 export const ctx = { get e() { return estado; }, get hoje() { return hojeISO(); }, ui: { dia: hojeISO(), mes: '', parte: 'resumo', quem: '', cat: '', orig: '', busca: '', todos: false }, mudar, folha, fechar, render, avisar, ir, trocar, rota: 'hoje' };
-const acoes = { ...hojeT.acoes, ...fin.acoes, ...tre.acoes, ...kc.acoes, ...aj.acoes, ...form.acoes, ir: d => ir(d.v), fechar, tentar: () => location.reload() };
+const acoes = { ...hojeT.acoes, ...fin.acoes, ...tre.acoes, ...cor.acoes, ...aj.acoes, ...form.acoes, ir: d => ir(d.v), fechar, tentar: () => location.reload() };
 
 function abas() {
-  const t = [['hoje', 'Hoje', 'hoje'], ['financas', 'Finanças', 'din'], null, ['treino', 'Treino', 'tre'], ['kcal', 'Kcal', 'kc']];
+  const t = [['hoje', 'Hoje', 'hoje'], ['financas', 'Finanças', 'din'], null, ['treino', 'Treino', 'tre'], ['corpo', 'Corpo', 'peso']];
   $('#abas').innerHTML = t.map(x => x ? `<button data-a="ir" data-v="${x[0]}" ${ctx.rota === x[0] ? 'aria-current="page"' : ''}>${ic(x[2])}${x[1]}</button>` : `<button class="mais" data-a="lancar" aria-label="Lançar">${ic('mais')}</button>`).join('');
 }
 function render() {

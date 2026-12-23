@@ -1,8 +1,8 @@
-import { lerValor, lerNumero, uid, mesDe, somaMes, mesCurto, esc } from '../util.js';
+import { lerValor, lerNumero, uid, mesDe, somaMes, mesCurto } from '../util.js';
 import { CATEGORIAS, FORMAS, criarParcelas, mesQuePesa, mesDoRecebimento } from '../calc/financas.js';
 import { ic, dinheiro, campo, lista, marca, salvarBtn } from '../ui.js';
-const DATA = /^\d{4}-\d{2}-\d{2}$/, hora = () => new Date().toTimeString().slice(0, 5);
-const diaPadrao = c => c.rota === 'hoje' || c.rota === 'kcal' ? [c.ui.dia, c.hoje].sort()[0] : c.hoje;
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+const diaPadrao = c => c.rota === 'hoje' ? [c.ui.dia, c.hoje].sort()[0] : c.hoje;
 
 function gasto(c, o) {
   const pesa = v => { const m = DATA.test(v.data) ? mesQuePesa(v.data, v.forma, c.e.config) : ''; return m ? `Pesa no limite de ${mesCurto(m)}.` : ''; }, d = o || { data: diaPadrao(c), forma: 'Pix / débito', cat: 'Alimentação' };
@@ -41,7 +41,7 @@ function peso(c, o) {
   });
 }
 export const acoes = {
-  lancar: (d, c) => c.folha('Lançar', `<div class="opcoes">${[['gasto', 'din', 'Gasto', 'Pix, dinheiro ou cartão'], ['recebimento', 'arq', 'Recebimento', 'Extra, venda ou valor a receber'], ['compra', 'cart', 'Compra ou conta', 'Vai para a fatura, com ou sem parcelas'], ['refeicao', 'kc', 'Refeição', 'Kcal do dia'], ['treinoHoje', 'tre', 'Treino', 'Cargas, distância e feito'], ['peso', 'peso', 'Peso', 'Uma vez por semana']].map(([a, i, t, s]) => `<button type="button" data-a="${a}" class="op-${a}">${ic(i)}<span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>`),
+  lancar: (d, c) => c.folha('Lançar', `<div class="opcoes">${[['gasto', 'din', 'Gasto', 'Pix, dinheiro ou cartão'], ['recebimento', 'arq', 'Recebimento', 'Extra, venda ou valor a receber'], ['compra', 'cart', 'Compra ou conta', 'Vai para a fatura, com ou sem parcelas'], ['agua', 'agua', 'Água', 'Copos e garrafas do dia'], ['treinoHoje', 'tre', 'Treino', 'Ver, marcar ou acrescentar'], ['peso', 'peso', 'Peso', 'Uma vez por semana']].map(([a, i, t, s]) => `<button type="button" data-a="${a}" class="op-${a}">${ic(i)}<span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>`),
   recebimento: (d, c) => recebimento(c), editarRecebimento: (d, c) => recebimento(c, c.e.recebimentos.find(x => x.id === d.id)),
   apagarRecebimento: (d, c) => { c.fechar(); c.mudar(e => { e.recebimentos = e.recebimentos.filter(x => x.id !== d.id); }, 'Recebimento apagado.'); },
   gasto: (d, c) => gasto(c), compra: (d, c) => compra(c), peso: (d, c) => peso(c),
@@ -51,4 +51,4 @@ export const acoes = {
   apagarCompra: (d, c) => { c.fechar(); c.mudar(e => { e.faturas = e.faturas.filter(x => x.compra !== d.id); e.dividas = e.dividas.filter(x => x.regra?.compra !== d.id); }, 'Todas as parcelas foram apagadas.'); },
   apagarPeso: (d, c) => { c.fechar(); c.mudar(e => { e.pesos = e.pesos.filter(x => x.data !== d.v); }, 'Peso apagado.'); }
 };
-export { hora, diaPadrao, esc };
+export { diaPadrao };

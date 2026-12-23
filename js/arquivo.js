@@ -1,7 +1,7 @@
 // Backup, importação e Excel (.xlsx escrito aqui mesmo, sem biblioteca).
 import { hojeISO, somaMes, mesCurto } from './util.js';
 import { resumoMes, dividas, mesQuePesa } from './calc/financas.js';
-import { sessao } from './calc/treino.js';
+import { sessoes } from './calc/treino.js';
 import { nativo, pedir, emBase64 } from './nativo.js';
 
 export async function entregar(blob, nome) {
@@ -24,14 +24,15 @@ export function planilhas(e) {
   for (let m = c.inicio; m <= ultimo; m = somaMes(m, 1)) ms.push(resumoMes(e, m));
   const L = (t, k, f = R) => [t, ...ms.map(r => f(r[k]))];
   return [
-    ['Mês a mês', ['Por mês', ...ms.map(r => mesCurto(r.mes))], [L('Salário', 'salario'), L('Fatura Nubank (total)', 'nubank'), L('Nubank (sua parte)', 'nubankMeu'), L('Fatura Caixa (total)', 'caixa'), L('Caixa (sua parte)', 'caixaMeu'), L('Financiamento da moto', 'moto'), ...c.pessoas.filter(q => q !== 'Eu').map((q, i) => [`${q} te paga`, ...ms.map(r => R(r.outros[i].total))]), L('Contas do mês (sua parte)', 'contas'), L('Sobra', 'sobra'), L('% para guardar', 'pct', P), L('Guardar', 'guardar'), L('Limite', 'limite'), L('Gastos novos', 'gasto'), L('Ainda pode gastar', 'resta'), L('Entrada extra', 'extra'), L('Recebido para gastar', 'paraGastar'), L('Recebido para a reserva', 'paraReserva'), L('A receber', 'aReceber'), L('Reserva no início', 'reservaIni'), L('Reserva no fim', 'reservaFim')]],
+    ['Mês a mês', ['Por mês', ...ms.map(r => mesCurto(r.mes))], [L('Salário', 'salario'), L('Fatura Nubank (total)', 'nubank'), L('Nubank (sua parte)', 'nubankMeu'), L('Fatura Caixa (total)', 'caixa'), L('Caixa (sua parte)', 'caixaMeu'), L('Financiamento da moto', 'moto'), ...c.pessoas.filter(q => q !== 'Eu').map((q, i) => [`${q} te paga`, ...ms.map(r => R(r.outros[i].total))]), L('Contas do mês (sua parte)', 'contas'), L('Desconto do mês', 'desconto'), L('Sobra', 'sobra'), L('% para guardar', 'pct', P), L('Guardar', 'guardar'), L('Limite', 'limite'), L('Gastos novos', 'gasto'), L('Ainda pode gastar', 'resta'), L('Entrada extra', 'extra'), L('Recebido para gastar', 'paraGastar'), L('Recebido para a reserva', 'paraReserva'), L('A receber', 'aReceber'), L('Reserva no início', 'reservaIni'), L('Reserva no fim', 'reservaFim')]],
     ['Gastos', ['Data', 'Descrição', 'Categoria', 'Forma de pagamento', 'Valor', 'Mês que pesa'], e.gastos.map(g => [D(g.data), g.desc, g.cat, g.forma, R(g.valor), mesCurto(mesQuePesa(g.data, g.forma, c))])],
     ['Recebimentos', ['Data', 'Descrição', 'Valor', 'Vai para', 'Recebido'], (e.recebimentos || []).map(r => [D(r.data), r.desc, R(r.valor), r.destino === 'limite' ? 'Gastar no mês' : 'Reserva', r.recebido ? 'Sim' : 'Não'])],
     ['Faturas', ['Mês da fatura', 'Origem', 'Data', 'Descrição', 'Categoria', 'Tipo', 'Quem paga', 'Valor', 'Paga'], [...e.faturas].sort((a, b) => a.mes.localeCompare(b.mes)).map(f => [mesCurto(f.mes), f.origem, D(f.data), f.desc, f.cat, f.tipo, f.quem, R(f.valor), f.paga ? 'Sim' : 'Não'])],
     ['Dívidas', ['Dívida', 'Quem paga', 'Pagas', 'Parcelas', 'Falta pagar', 'Termina em'], dividas(e, hojeISO()).map(d => [d.nome, d.quem, d.pagas, d.parcelas, R(d.falta), d.termina ? mesCurto(d.termina) : ''])],
     ['Bingo', ['Casa', 'Valor', 'Guardado'], e.bingo.casas.map((b, i) => [i + 1, R(b.v), b.ok ? 'Sim' : 'Não'])],
-    ['Treinos', ['Data', 'Treino', 'Feito', 'Detalhe', 'Distância (km)', 'Tempo (min)', 'Exercícios', 'Nota'], Object.keys(e.treinos).sort().map(d => { const s = sessao(e, d); return [D(d), s.titulo, s.feito ? 'Sim' : 'Não', s.detalhe, s.dist || '', s.tempo || '', (s.exercicios || []).map(k => `${k.nome}: ${k.series} x ${k.reps}${k.carga ? `, ${k.carga} kg` : ''}`).join('; '), s.nota]; })],
-    ['Refeições', ['Data', 'Hora', 'Refeição', 'Kcal'], [...e.refeicoes].sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora)).map(r => [D(r.data), r.hora, r.nome, r.kcal])],
+    ['Treinos', ['Data', 'Treino', 'Feito', 'Detalhe', 'Distância (km)', 'Tempo (min)', 'Exercícios', 'Nota'], Object.keys(e.treinos).sort().flatMap(d => sessoes(e, d)).filter(s => s.tipo !== 'D').map(s => [D(s.data), s.titulo, s.feito ? 'Sim' : 'Não', s.detalhe, s.dist || '', s.tempo || '', (s.exercicios || []).map(k => `${k.nome}: ${k.series} x ${k.reps}${k.carga ? `, ${k.carga} kg` : ''}`).join('; '), s.nota])],
+    ['Água', ['Data', 'Litros'], Object.keys(e.agua || {}).sort().map(d => [D(d), e.agua[d] / 1000])],
+    ...(e.refeicoes.length ? [['Refeições', ['Data', 'Hora', 'Refeição', 'Kcal'], [...e.refeicoes].sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora)).map(r => [D(r.data), r.hora, r.nome, r.kcal])]] : []),
     ['Pesos', ['Data', 'Peso (kg)'], [...e.pesos].sort((a, b) => a.data.localeCompare(b.data)).map(p => [D(p.data), p.kg])]];
 }
 export function gerarXlsx(abas) {

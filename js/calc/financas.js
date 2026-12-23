@@ -24,7 +24,7 @@ const recebidos = (e, destino, mes) => soma((e.recebimentos || []).filter(r => r
 function mesIsolado(e, mes) {
   const c = e.config, fat = e.faturas.filter(f => f.mes === mes), de = (o, q) => soma(fat.filter(f => (!o || f.origem === o) && (!q || f.quem === q)));
   const gastosMes = e.gastos.filter(g => mesQuePesa(g.data, g.forma, c) === mes);
-  const salario = c.salario + c.transporte, contas = de(null, 'Eu'), sobra = salario - contas;
+  const salario = c.salario + c.transporte + (c.salarioExtra?.[mes] || 0), contas = de(null, 'Eu'), desconto = c.desconto?.[mes] || 0, sobra = salario - contas - desconto;
   const pct = pctGuardar(c, mes), guardar = Math.max(0, sobra) * pct, paraGastar = recebidos(e, 'limite', mes), limite = sobra - guardar + paraGastar, gasto = soma(gastosMes);
   const outros = c.pessoas.filter(q => q !== 'Eu').map(q => ({ quem: q, nubank: de('Nubank', q), caixa: de('Caixa', q), total: de(null, q) }));
   const categorias = Object.entries(c.pctCat).map(([nome, p]) => {
@@ -32,7 +32,7 @@ function mesIsolado(e, mes) {
     return { nome, pct: p, limite: lim, gasto: g, sobra: lim - g, usado: lim <= 0 ? (g > 0 ? 1 : 0) : g / lim };
   });
   return { mes, salario, outros, nubank: de('Nubank'), nubankMeu: de('Nubank', 'Eu'), caixa: de('Caixa'), caixaMeu: de('Caixa', 'Eu'), moto: de('Financiamento moto'),
-    contas, sobra, pct, guardar, limite, gasto, resta: limite - gasto, extra: c.extra[mes] || 0, paraGastar, paraReserva: recebidos(e, 'reserva', mes), aReceber: soma((e.recebimentos || []).filter(r => !r.recebido && mesDoRecebimento(r.data, c) === mes)), categorias };
+    contas, desconto, sobra, pct, guardar, limite, gasto, resta: limite - gasto, extra: c.extra[mes] || 0, paraGastar, paraReserva: recebidos(e, 'reserva', mes), aReceber: soma((e.recebimentos || []).filter(r => !r.recebido && mesDoRecebimento(r.data, c) === mes)), categorias };
 }
 export function resumoMes(e, mes) {
   const c = e.config;
@@ -48,8 +48,9 @@ export function resumoMes(e, mes) {
 }
 export function cartao(e, nome, hoje) {
   const c = e.config, vence = c['vence' + nome], limite = c['limite' + nome];
+  // Parte de outra pessoa marcada como recebida continua ocupando o limite até a fatura vencer.
   const corte = somaMes(mesDe(hoje), Number(hoje.slice(8, 10)) >= vence ? 1 : 0);
-  const usado = soma(e.faturas.filter(f => f.origem === nome && f.mes >= corte && !f.paga))
+  const usado = soma(e.faturas.filter(f => f.origem === nome && f.mes >= corte && !(f.paga && f.quem === 'Eu')))
     + soma(e.gastos.filter(g => g.forma === 'Cartão ' + nome && mesQuePesa(g.data, g.forma, c) >= corte));
   return { nome, usado, limite, livre: limite - usado, pct: limite <= 0 ? 0 : usado / limite };
 }
