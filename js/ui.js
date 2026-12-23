@@ -1,0 +1,11 @@
+import { esc, paraCampo } from './util.js';
+const I = { hoje: '<path d="M4 11l8-7 8 7v9H4z"/>', din: '<path d="M3 7h18v12H3zM3 11h18"/>', tre: '<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>', kc: '<path d="M7 3v8M4 3v5a3 3 0 006 0V3M7 11v10M17 3c-3 2-3 8 0 9v9"/>', mais: '<path d="M12 5v14M5 12h14"/>', ok: '<path d="M5 12l5 5 9-10"/>',
+  aj: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>', esq: '<path d="M15 5l-7 7 7 7"/>', dir: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', peso: '<path d="M4 20V8a4 4 0 014-4h8a4 4 0 014 4v12zM8 8a6 6 0 018 0l-3 4h-2z"/>', cart: '<path d="M3 6h18v13H3zM3 10h18M7 15h4"/>', arq: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>', est: '<path d="M12 4l2.4 5 5.6.7-4 3.8 1 5.5-5-2.7-5 2.7 1-5.5-4-3.8 5.6-.7z"/>' };
+export const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+export const lin = (a, b, cls = '') => `<div class="lin ${cls}"><span>${a}</span><span>${b}</span></div>`;
+export const campo = (nome, rot, val = '', at = '', dica = '') => `<label class="campo"><span>${rot}</span><input name="${nome}" value="${esc(val)}" autocomplete="off" ${at}>${dica ? `<small>${dica}</small>` : ''}</label>`;
+export const dinheiro = (nome, rot, cent, at = '') => campo(nome, rot, cent == null ? '' : paraCampo(cent), `inputmode="decimal" placeholder="0,00" ${at}`);
+export const lista = (nome, rot, ops, val, at = '') => `<label class="campo"><span>${rot}</span><select name="${nome}" ${at}>${ops.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(t)}</option>`; }).join('')}</select></label>`;
+export const marca = (nome, rot, val) => `<label class="marca"><input type="checkbox" name="${nome}" ${val ? 'checked' : ''}><span>${rot}</span></label>`;
+export const segmentos = (acao, ops, val) => `<div class="seg" role="group">${ops.map(([v, t]) => `<button data-a="${acao}" data-v="${v}" aria-pressed="${v === val}">${t}</button>`).join('')}</div>`;
+export const salvarBtn = (t = 'Salvar', extra = '') => `<div class="acoes"><button class="b" type="submit">${t}</button></div>${extra ? `<div class="apagar">${extra}</div>` : ''}`;
