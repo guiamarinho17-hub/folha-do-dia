@@ -2,8 +2,10 @@
 import { hojeISO, somaMes, mesCurto } from './util.js';
 import { resumoMes, dividas, mesQuePesa } from './calc/financas.js';
 import { sessao } from './calc/treino.js';
+import { nativo, pedir, emBase64 } from './nativo.js';
 
 export async function entregar(blob, nome) {
+  if (nativo) return pedir('compartilhar', { nome, dados: await emBase64(blob) });
   const arq = new File([blob], nome, { type: blob.type });
   if (navigator.canShare?.({ files: [arq] }) && matchMedia('(pointer: coarse)').matches) {
     try { await navigator.share({ files: [arq] }); return true; } catch (e) { if (e.name === 'AbortError') return false; }

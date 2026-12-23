@@ -1,6 +1,7 @@
 // Guarda tudo no aparelho (IndexedDB), com até 10 cópias diárias.
 import { hojeISO } from './util.js';
 import { planoPadrao } from './calc/treino.js';
+import { nativo, pedir } from './nativo.js';
 let bd;
 const abrirBD = () => bd ??= new Promise((ok, erro) => {
   const r = indexedDB.open('folha-do-dia', 1);
@@ -11,7 +12,8 @@ const tx = async (modo, f) => {
   let t; try { t = (await abrirBD()).transaction('kv', modo); } catch { bd = null; t = (await abrirBD()).transaction('kv', modo); }
   return new Promise((ok, erro) => { const r = f(t.objectStore('kv')); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => erro(t.error); });
 };
-const ler = k => tx('readonly', s => s.get(k)), gravar = (k, v) => tx('readwrite', s => s.put(v, k));
+const ler = nativo ? async k => JSON.parse(await pedir('ler', { chave: k }) ?? 'null') : k => tx('readonly', s => s.get(k));
+const gravar = nativo ? (k, v) => pedir('gravar', { chave: k, texto: JSON.stringify(v) }) : (k, v) => tx('readwrite', s => s.put(v, k));
 
 export const vazio = () => ({ v: 1, criado: hojeISO(), config: { pessoas: ['Eu'], inicio: hojeISO().slice(0, 7), salario: 0, transporte: 0, guardado: 0, decimo: 0, limiteNubank: 0, limiteCaixa: 0, fechaNubank: 1, venceNubank: 8, fechaCaixa: 20, venceCaixa: 1,
   pctGuardar: {}, extra: {}, pctCat: { 'Alimentação': .35, Transporte: .25, 'Lazer e livros': .2, Outros: .2, 'Pix no crédito': 0 } }, gastos: [], faturas: [], dividas: [],

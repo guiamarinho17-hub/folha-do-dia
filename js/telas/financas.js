@@ -1,8 +1,8 @@
 import { fmt, num, mesDe, somaMes, mesCurto, nomeMes, diaCurto, esc, lerValor, lerNumero, paraCampo, uid } from '../util.js';
-import * as f from '../calc/financas.js'; import { rosto } from '../cena.js';
+import * as f from '../calc/financas.js'; 
 import { ic, lin, segmentos, dinheiro, campo, lista, salvarBtn } from '../ui.js';
 const pc = p => num(p * 100, 1) + '%';
-export const topo = (t, extra = '') => `<header class="topo"><h1>${t}</h1>${extra}${rosto()}</header>`;
+export const topo = (t, extra = '') => `<header class="topo"><h1>${t}</h1>${extra}</header>`;
 export const mesSel = c => c.ui.mes ||= [mesDe(c.hoje), c.e.config.inicio].sort().pop();
 const barra = (p, cls = '') => `<div class="barra ${cls}"><i style="width:${Math.max(0, Math.min(100, p * 100))}%"></i></div>`;
 

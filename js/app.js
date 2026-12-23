@@ -1,13 +1,13 @@
 import { hojeISO, mesDe, segunda, esc } from './util.js';
 import * as dados from './dados.js';
-import { pintura } from './calc/kcal.js';
+import { nativo } from './nativo.js';
 import { ic } from './ui.js';
 import * as hojeT from './telas/hoje.js'; import * as fin from './telas/financas.js'; import * as tre from './telas/treino.js';
 import * as kc from './telas/kcal.js'; import * as aj from './telas/ajustes.js'; import * as form from './telas/lancar.js';
 
 const $ = s => document.querySelector(s), telas = { hoje: hojeT, financas: fin, treino: tre, kcal: kc, ajustes: aj };
 let estado = null, falhou = false, vez = 0;
-export const ctx = { get e() { return estado; }, get hoje() { return hojeISO(); }, ui: { dia: hojeISO(), mes: '', parte: 'resumo', quem: '', cat: '', orig: '', busca: '', todos: false, novas: [], pend: null }, mudar, folha, fechar, render, avisar, ir, trocar, rota: 'hoje' };
+export const ctx = { get e() { return estado; }, get hoje() { return hojeISO(); }, ui: { dia: hojeISO(), mes: '', parte: 'resumo', quem: '', cat: '', orig: '', busca: '', todos: false }, mudar, folha, fechar, render, avisar, ir, trocar, rota: 'hoje' };
 const acoes = { ...hojeT.acoes, ...fin.acoes, ...tre.acoes, ...kc.acoes, ...aj.acoes, ...form.acoes, ir: d => ir(d.v), fechar, tentar: () => location.reload() };
 
 function abas() {
@@ -17,22 +17,17 @@ function abas() {
 function render() {
   if (!estado) { $('#tela').innerHTML = falhou ? '<section class="inicio"><h1>Não consegui abrir seus dados</h1><p>Eles continuam guardados neste aparelho. Nada foi apagado.</p><button class="b" data-a="tentar">Tentar de novo</button></section>' : hojeT.boasVindas(); document.body.dataset.rota = 'inicio'; $('#abas').hidden = true; return; }
   $('#abas').hidden = false; document.body.dataset.rota = ctx.rota;
-  const { pend, dia } = ctx.ui, p = pend && ctx.rota === 'hoje' ? pintura(estado, dia) : null; // a pintura nova espera a tela Hoje
-  ctx.ui.novas = p && pend.dia === dia ? pend.partes.filter(k => p[k]) : [];
   $('#tela').innerHTML = telas[ctx.rota].tela(ctx); abas();
-  if (p) { ctx.ui.pend = null; if (ctx.ui.novas.length) scrollTo({ top: 0 }); }
 }
 function ir(rota) { ctx.rota = rota; if (rota === 'hoje') ctx.ui.dia = ctx.hoje; render(); scrollTo(0, 0); }
 function fechar() { $('#folha').close(); }
 async function gravar() { try { await dados.salvar(estado); return true; } catch (e) { avisar('Não foi possível salvar no iPhone. Faça um backup em Ajustes e tente de novo.', null, 9000); return false; } }
 function mudar(f, msg) {
   const minha = ++vez; $('#aviso').classList.remove('on'); // um Desfazer antigo não pode levar junto a mudança nova
-  const antes = structuredClone(estado), dia = ['hoje', 'kcal'].includes(ctx.rota) ? ctx.ui.dia : ctx.hoje, pa = pintura(antes, dia);
+  const antes = structuredClone(estado);
   f(estado);
-  const pd = pintura(estado, dia), partes = Object.keys(pd).filter(k => pd[k] && !pa[k]);
-  if (partes.length) ctx.ui.pend = { dia, partes: [...new Set([...(ctx.ui.pend?.dia === dia ? ctx.ui.pend.partes : []), ...partes])] };
   render();
-  gravar().then(ok => ok && msg && minha === vez && avisar(msg, ['Desfazer', () => { estado = antes; ctx.ui.pend = null; render(); gravar(); }]));
+  gravar().then(ok => ok && msg && minha === vez && avisar(msg, ['Desfazer', () => { estado = antes; render(); gravar(); }]));
 }
 async function trocar(novo) {
   vez++; $('#aviso').classList.remove('on');
@@ -72,7 +67,7 @@ function virada() {
 document.addEventListener('visibilitychange', virada); $('#folha').addEventListener('close', virada); setInterval(virada, 60000);
 try { estado = await dados.abrir(); } catch { falhou = true; }
 render();
-if ('serviceWorker' in navigator) {
+if (!nativo && 'serviceWorker' in navigator) {
   const tinha = !!navigator.serviceWorker.controller, r = await navigator.serviceWorker.register('sw.js').catch(() => null);
   r?.addEventListener('updatefound', () => { const w = r.installing; w.addEventListener('statechange', () => { if (w.state === 'activated' && tinha) avisar('Versão nova instalada.', ['Atualizar', () => location.reload()], 12000); }); });
 }

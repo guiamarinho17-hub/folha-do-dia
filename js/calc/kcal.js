@@ -12,8 +12,8 @@ export function diaKcal(e, data) {
   const total = refeicoes.reduce((t, r) => t + r.kcal, 0), meta = metaKcal(e, data);
   return { refeicoes, total, meta, resta: meta === null ? null : meta - total };
 }
-export function pintura(e, data) {
+export function registros(e, data) {
   const s = sessao(e, data);
-  return { ceu: e.semGasto.includes(data) || e.gastos.some(g => g.data === data) || e.faturas.some(f => f.data === data && f.compra),
-    pelo: e.refeicoes.filter(r => r.data === data).length >= 2, quimono: s.tipo === 'D' || s.feito };
+  return { gasto: e.semGasto.includes(data) || e.gastos.some(g => g.data === data) || e.faturas.some(f => f.data === data && f.compra),
+    refeicoes: e.refeicoes.filter(r => r.data === data).length >= 2, treino: s.tipo === 'D' || s.feito };
 }
