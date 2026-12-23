@@ -16,7 +16,7 @@ const ler = nativo ? async k => JSON.parse(await pedir('ler', { chave: k }) ?? '
 const gravar = nativo ? (k, v) => pedir('gravar', { chave: k, texto: JSON.stringify(v) }) : (k, v) => tx('readwrite', s => s.put(v, k));
 
 export const vazio = () => ({ v: 1, criado: hojeISO(), config: { pessoas: ['Eu'], inicio: hojeISO().slice(0, 7), salario: 0, transporte: 0, guardado: 0, decimo: 0, limiteNubank: 0, limiteCaixa: 0, fechaNubank: 1, venceNubank: 8, fechaCaixa: 20, venceCaixa: 1,
-  pctGuardar: {}, extra: {}, pctCat: { 'Alimentação': .35, Transporte: .25, 'Lazer e livros': .2, Outros: .2, 'Pix no crédito': 0 } }, gastos: [], faturas: [], dividas: [],
+  pctGuardar: {}, extra: {}, pctCat: { 'Alimentação': .35, Transporte: .25, 'Lazer e livros': .2, Outros: .2, 'Pix no crédito': 0 } }, gastos: [], recebimentos: [], faturas: [], dividas: [],
   bingo: { meta: 0, casas: [] }, perfil: { altura: null, idade: null, fator: 1.4, deficit: 500, metaManual: null }, pesos: [], refeicoes: [], favoritos: [], treinos: {}, plano: planoPadrao(hojeISO()), semGasto: [], ultimoBackup: null });
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/, MES = /^\d{4}-\d{2}$/, n = Number.isFinite;
@@ -33,6 +33,7 @@ function conferir(o) {
   if (o.refeicoes.some(r => !DATA.test(r.data) || !n(r.kcal)) || o.pesos.some(p => !DATA.test(p.data) || !n(p.kg))) return 'Há refeição ou peso com data ou número inválido no arquivo.';
   if (o.dividas.some(d => typeof d.nome !== 'string' || !n(d.parcelas) || (d.tipo === 'faturas' ? !objeto(d.regra) : !MES.test(d.inicio) || !n(d.valor)))) return 'Há uma dívida incompleta no arquivo.';
   if (o.bingo.casas.some(x => !n(x.v)) || o.favoritos.some(x => typeof x.nome !== 'string' || !n(x.kcal))) return 'Há casa do bingo ou favorito inválido no arquivo.';
+  if (o.recebimentos !== undefined && (!Array.isArray(o.recebimentos) || o.recebimentos.some(r => !DATA.test(r.data) || !n(r.valor) || typeof r.desc !== 'string'))) return 'Há recebimento com data, descrição ou valor inválido no arquivo.';
   return null;
 }
 export function completar(o) {

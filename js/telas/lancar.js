@@ -1,5 +1,5 @@
 import { lerValor, lerNumero, uid, mesDe, somaMes, mesCurto, esc } from '../util.js';
-import { CATEGORIAS, FORMAS, criarParcelas, mesQuePesa } from '../calc/financas.js';
+import { CATEGORIAS, FORMAS, criarParcelas, mesQuePesa, mesDoRecebimento } from '../calc/financas.js';
 import { ic, dinheiro, campo, lista, marca, salvarBtn } from '../ui.js';
 const DATA = /^\d{4}-\d{2}-\d{2}$/, hora = () => new Date().toTimeString().slice(0, 5);
 const diaPadrao = c => c.rota === 'hoje' || c.rota === 'kcal' ? [c.ui.dia, c.hoje].sort()[0] : c.hoje;
@@ -11,6 +11,16 @@ function gasto(c, o) {
     c.mudar(e => { const n = { id: o?.id || uid(), data: x.data, desc: x.desc.trim(), cat: x.cat, forma: x.forma, valor }; o ? e.gastos[e.gastos.findIndex(y => y.id === o.id)] = n : e.gastos.push(n); }, o ? 'Gasto alterado.' : 'Gasto lançado.');
   });
   f.addEventListener('input', () => { f.querySelector('.pesa').textContent = pesa(Object.fromEntries(new FormData(f))); });
+}
+const DESTINOS = [['reserva', 'Reserva'], ['limite', 'Gastar no mês']];
+function recebimento(c, o) {
+  const d = o || { data: diaPadrao(c), destino: 'reserva', recebido: true };
+  const efeito = v => { if (!DATA.test(v.data)) return ''; const m = mesCurto(mesDoRecebimento(v.data, c.e.config)); return !v.recebido ? `Fica como "a receber" em ${m} e só entra na conta quando você marcar como recebido.` : v.destino === 'limite' ? `Aumenta o que você pode gastar em ${m}.` : `Entra na reserva em ${m}. Não muda o que você pode gastar.`; };
+  const f = c.folha(o ? 'Editar recebimento' : 'Novo recebimento', dinheiro('valor', 'Valor', o?.valor, 'class="grande"') + campo('desc', 'Descrição', o?.desc || '', 'maxlength="80" placeholder="Venda, extra, presente"') + campo('data', 'Data', d.data, 'type="date"') + lista('destino', 'Vai para', DESTINOS, d.destino) + marca('recebido', 'Já recebi', d.recebido) + `<p class="s efeito">${efeito(d)}</p>` + salvarBtn('Salvar recebimento', o ? `<button type="button" class="perigo" data-a="apagarRecebimento" data-id="${o.id}">Apagar recebimento</button>` : ''), x => {
+    const valor = lerValor(x.valor); if (!(valor > 0)) return 'Informe o valor, como 150,00.'; if (!x.desc.trim()) return 'Escreva de onde vem o valor.'; if (!DATA.test(x.data)) return 'Escolha a data.'; if (x.recebido && x.data > c.hoje) return 'A data é futura. Desmarque "Já recebi".';
+    c.mudar(e => { const n = { id: o?.id || uid(), data: x.data, desc: x.desc.trim(), valor, destino: x.destino, recebido: !!x.recebido }; o ? e.recebimentos[e.recebimentos.findIndex(y => y.id === o.id)] = n : e.recebimentos.push(n); }, o ? 'Recebimento alterado.' : x.recebido ? 'Recebimento lançado.' : 'Lançado como a receber.');
+  });
+  f.addEventListener('input', ev => { if (ev.target.name === 'data') f.recebido.checked = f.data.value <= c.hoje; f.querySelector('.efeito').textContent = efeito(Object.fromEntries(new FormData(f))); });
 }
 function compra(c, o) {
   const origens = [...new Set(['Nubank', 'Caixa', ...c.e.faturas.map(x => x.origem), 'Outra conta'])], varias = o?.compra && c.e.faturas.filter(x => x.compra === o.compra).length > 1;
@@ -31,7 +41,9 @@ function peso(c, o) {
   });
 }
 export const acoes = {
-  lancar: (d, c) => c.folha('Lançar', `<div class="opcoes">${[['gasto', 'din', 'Gasto', 'Pix, dinheiro ou cartão'], ['compra', 'cart', 'Compra ou conta', 'Vai para a fatura, com ou sem parcelas'], ['refeicao', 'kc', 'Refeição', 'Kcal do dia'], ['treinoHoje', 'tre', 'Treino', 'Cargas, distância e feito'], ['peso', 'peso', 'Peso', 'Uma vez por semana']].map(([a, i, t, s]) => `<button type="button" data-a="${a}" class="op-${a}">${ic(i)}<span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>`),
+  lancar: (d, c) => c.folha('Lançar', `<div class="opcoes">${[['gasto', 'din', 'Gasto', 'Pix, dinheiro ou cartão'], ['recebimento', 'arq', 'Recebimento', 'Extra, venda ou valor a receber'], ['compra', 'cart', 'Compra ou conta', 'Vai para a fatura, com ou sem parcelas'], ['refeicao', 'kc', 'Refeição', 'Kcal do dia'], ['treinoHoje', 'tre', 'Treino', 'Cargas, distância e feito'], ['peso', 'peso', 'Peso', 'Uma vez por semana']].map(([a, i, t, s]) => `<button type="button" data-a="${a}" class="op-${a}">${ic(i)}<span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>`),
+  recebimento: (d, c) => recebimento(c), editarRecebimento: (d, c) => recebimento(c, c.e.recebimentos.find(x => x.id === d.id)),
+  apagarRecebimento: (d, c) => { c.fechar(); c.mudar(e => { e.recebimentos = e.recebimentos.filter(x => x.id !== d.id); }, 'Recebimento apagado.'); },
   gasto: (d, c) => gasto(c), compra: (d, c) => compra(c), peso: (d, c) => peso(c),
   editarGasto: (d, c) => gasto(c, c.e.gastos.find(x => x.id === d.id)), editarFatura: (d, c) => compra(c, c.e.faturas.find(x => x.id === d.id)), editarPeso: (d, c) => peso(c, c.e.pesos.find(x => x.data === d.v)),
   apagarGasto: (d, c) => { c.fechar(); c.mudar(e => { e.gastos = e.gastos.filter(x => x.id !== d.id); }, 'Gasto apagado.'); },

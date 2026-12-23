@@ -17,18 +17,22 @@ const herdado = (tabela, mes) => {
 };
 export const pctGuardar = (cfg, mes) => herdado(cfg.pctGuardar, mes);
 
+// Só entra na conta o que já foi recebido; o previsto aparece como "a receber".
+// Antes do início do controle, vale para o primeiro mês, que é o que a tela Hoje mostra.
+export const mesDoRecebimento = (data, cfg) => [mesDe(data), cfg.inicio].sort().pop();
+const recebidos = (e, destino, mes) => soma((e.recebimentos || []).filter(r => r.recebido && r.destino === destino && mesDoRecebimento(r.data, e.config) === mes));
 function mesIsolado(e, mes) {
   const c = e.config, fat = e.faturas.filter(f => f.mes === mes), de = (o, q) => soma(fat.filter(f => (!o || f.origem === o) && (!q || f.quem === q)));
   const gastosMes = e.gastos.filter(g => mesQuePesa(g.data, g.forma, c) === mes);
   const salario = c.salario + c.transporte, contas = de(null, 'Eu'), sobra = salario - contas;
-  const pct = pctGuardar(c, mes), guardar = Math.max(0, sobra) * pct, limite = sobra - guardar, gasto = soma(gastosMes);
+  const pct = pctGuardar(c, mes), guardar = Math.max(0, sobra) * pct, paraGastar = recebidos(e, 'limite', mes), limite = sobra - guardar + paraGastar, gasto = soma(gastosMes);
   const outros = c.pessoas.filter(q => q !== 'Eu').map(q => ({ quem: q, nubank: de('Nubank', q), caixa: de('Caixa', q), total: de(null, q) }));
   const categorias = Object.entries(c.pctCat).map(([nome, p]) => {
     const lim = limite * p, g = soma(gastosMes.filter(x => x.cat === nome));
     return { nome, pct: p, limite: lim, gasto: g, sobra: lim - g, usado: lim <= 0 ? (g > 0 ? 1 : 0) : g / lim };
   });
   return { mes, salario, outros, nubank: de('Nubank'), nubankMeu: de('Nubank', 'Eu'), caixa: de('Caixa'), caixaMeu: de('Caixa', 'Eu'), moto: de('Financiamento moto'),
-    contas, sobra, pct, guardar, limite, gasto, resta: limite - gasto, extra: c.extra[mes] || 0, categorias };
+    contas, sobra, pct, guardar, limite, gasto, resta: limite - gasto, extra: c.extra[mes] || 0, paraGastar, paraReserva: recebidos(e, 'reserva', mes), aReceber: soma((e.recebimentos || []).filter(r => !r.recebido && mesDoRecebimento(r.data, c) === mes)), categorias };
 }
 export function resumoMes(e, mes) {
   const c = e.config;
@@ -37,7 +41,7 @@ export function resumoMes(e, mes) {
   let ini = c.guardado + c.decimo;
   for (let m = c.inicio; ; m = somaMes(m, 1)) {
     r = mesIsolado(e, m);
-    const fim = ini + r.guardar + r.extra + Math.min(0, r.resta);
+    const fim = ini + r.guardar + r.extra + r.paraReserva + Math.min(0, r.resta);
     if (m === mes) return { ...r, reservaIni: ini, reservaFim: fim };
     ini = fim;
   }
